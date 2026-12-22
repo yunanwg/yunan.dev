@@ -23,3 +23,17 @@ jobs:
           # a link gets a minute per try and 30 s between its three retries.
           args: --no-progress --timeout 60 --retry-wait-time 30 --accept 200..=299,429,999 --root-dir ${{ github.workspace }}/site site/index.html site/404.html
           fail: true
+
+  # After 60 days without a push GitHub disables both scheduled workflows, and
+  # deploy.yml's push trigger goes with it. Re-enabling them resets that timer.
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: |
+          for workflow in deploy.yml links.yml; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/enable"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
